@@ -1,0 +1,548 @@
+{
+  "fetched_utc": "2026-12-03T10:31:08+00:00",
+  "dataset": "llamaindex/ParseBench-2",
+  "dataset_version": "v2.11",
+  "license": "Apache-2.0",
+  "hf_revision": "1eb046be709727ed0bbd6f8e0f343049123aec60",
+  "min_cli_version": "2.2.4",
+  "seed": 20261203,
+  "n_files": 1000,
+  "per_dimension_counts": {
+    "tables": 410,
+    "forms": 220,
+    "text": 100,
+    "formatting": 100,
+    "layout": 90,
+    "charts": 80
+  },
+  "financial_highlights": {
+    "tables_total": 410,
+    "forms_total": 220,
+    "signature_pages_total": 186,
+    "form_signature_fields_total": 312,
+    "checkbox_pages_total": 169,
+    "blank_form_pages_total": 46,
+    "handwriting_pages_total": 19,
+    "financial_domain_pages_total": 439
+  },
+  "n_rules_by_subset": {
+    "tables": 0,
+    "financial_tables": 0,
+    "insurance_filing_tables": 0,
+    "complex_table_headers": 600,
+    "dense_tables": 815,
+    "forms": 5843,
+    "fillable_forms": 2074,
+    "text": 31031,
+    "headings": 30,
+    "strikeout": 41,
+    "underline": 47,
+    "layout": 47666,
+    "charts": 729
+  },
+  "per_subset": {
+    "tables": {
+      "dimension": "tables",
+      "population": 500,
+      "quota": 70,
+      "cap_per_source": 2,
+      "picked": 70,
+      "source_docs": 70,
+      "signature_pages": 0,
+      "signature_fields": 0,
+      "checkbox_pages": 0,
+      "blank_form_pages": 0,
+      "handwriting_pages": 0,
+      "financial_domain_pages": 48,
+      "strata": {
+        "fin_enterprise": {
+          "population": 291,
+          "alloc": 48,
+          "picked": 48
+        },
+        "general": {
+          "population": 209,
+          "alloc": 22,
+          "picked": 22
+        }
+      }
+    },
+    "financial_tables": {
+      "dimension": "tables",
+      "population": 319,
+      "quota": 130,
+      "cap_per_source": 2,
+      "picked": 130,
+      "source_docs": 130,
+      "signature_pages": 0,
+      "signature_fields": 0,
+      "checkbox_pages": 0,
+      "blank_form_pages": 0,
+      "handwriting_pages": 0,
+      "financial_domain_pages": 130,
+      "strata": {
+        "fin_10k_ar": {
+          "population": 66,
+          "alloc": 27,
+          "picked": 27
+        },
+        "fin_other": {
+          "population": 253,
+          "alloc": 103,
+          "picked": 103
+        }
+      }
+    },
+    "insurance_filing_tables": {
+      "dimension": "tables",
+      "population": 412,
+      "quota": 70,
+      "cap_per_source": 2,
+      "picked": 70,
+      "source_docs": 70,
+      "signature_pages": 0,
+      "signature_fields": 0,
+      "checkbox_pages": 0,
+      "blank_form_pages": 0,
+      "handwriting_pages": 0,
+      "financial_domain_pages": 70,
+      "strata": {
+        "serff_table": {
+          "population": 412,
+          "alloc": 70,
+          "picked": 70
+        }
+      }
+    },
+    "complex_table_headers": {
+      "dimension": "tables",
+      "population": 149,
+      "quota": 70,
+      "cap_per_source": 2,
+      "picked": 70,
+      "source_docs": 70,
+      "signature_pages": 0,
+      "signature_fields": 0,
+      "checkbox_pages": 0,
+      "blank_form_pages": 0,
+      "handwriting_pages": 0,
+      "financial_domain_pages": 9,
+      "strata": {
+        "auto_mined": {
+          "population": 49,
+          "alloc": 23,
+          "picked": 23
+        },
+        "visually_reviewed": {
+          "population": 100,
+          "alloc": 47,
+          "picked": 47
+        }
+      }
+    },
+    "dense_tables": {
+      "dimension": "tables",
+      "population": 373,
+      "quota": 70,
+      "cap_per_source": 2,
+      "picked": 70,
+      "source_docs": 70,
+      "signature_pages": 0,
+      "signature_fields": 0,
+      "checkbox_pages": 0,
+      "blank_form_pages": 0,
+      "handwriting_pages": 0,
+      "financial_domain_pages": 0,
+      "strata": {
+        "gt_reviewed": {
+          "population": 17,
+          "alloc": 17,
+          "picked": 17
+        },
+        "mixed": {
+          "population": 80,
+          "alloc": 10,
+          "picked": 10
+        },
+        "numeric_landscape": {
+          "population": 76,
+          "alloc": 18,
+          "picked": 18
+        },
+        "numeric_portrait": {
+          "population": 157,
+          "alloc": 20,
+          "picked": 20
+        },
+        "text_other": {
+          "population": 43,
+          "alloc": 5,
+          "picked": 5
+        }
+      }
+    },
+    "forms": {
+      "dimension": "forms",
+      "population": 500,
+      "quota": 160,
+      "cap_per_source": 2,
+      "picked": 160,
+      "source_docs": 136,
+      "signature_pages": 121,
+      "signature_fields": 236,
+      "checkbox_pages": 123,
+      "blank_form_pages": 46,
+      "handwriting_pages": 0,
+      "financial_domain_pages": 12,
+      "strata": {
+        "blank_no_sig": {
+          "population": 24,
+          "alloc": 20,
+          "picked": 20
+        },
+        "filled_checkbox": {
+          "population": 270,
+          "alloc": 14,
+          "picked": 14
+        },
+        "filled_text_only": {
+          "population": 85,
+          "alloc": 5,
+          "picked": 5
+        },
+        "signature_blank": {
+          "population": 26,
+          "alloc": 26,
+          "picked": 26
+        },
+        "signature_filled": {
+          "population": 95,
+          "alloc": 95,
+          "picked": 95
+        }
+      }
+    },
+    "fillable_forms": {
+      "dimension": "forms",
+      "population": 100,
+      "quota": 60,
+      "cap_per_source": 2,
+      "picked": 60,
+      "source_docs": 58,
+      "signature_pages": 44,
+      "signature_fields": 76,
+      "checkbox_pages": 46,
+      "blank_form_pages": 0,
+      "handwriting_pages": 0,
+      "financial_domain_pages": 15,
+      "strata": {
+        "acroform_checkbox": {
+          "population": 40,
+          "alloc": 12,
+          "picked": 12
+        },
+        "acroform_signature": {
+          "population": 44,
+          "alloc": 44,
+          "picked": 44
+        },
+        "acroform_text": {
+          "population": 16,
+          "alloc": 4,
+          "picked": 4
+        }
+      }
+    },
+    "text": {
+      "dimension": "text",
+      "population": 508,
+      "quota": 100,
+      "cap_per_source": 1,
+      "picked": 100,
+      "source_docs": 100,
+      "signature_pages": 3,
+      "signature_fields": 0,
+      "checkbox_pages": 0,
+      "blank_form_pages": 0,
+      "handwriting_pages": 13,
+      "financial_domain_pages": 16,
+      "strata": {
+        "handwriting_or_signature": {
+          "population": 15,
+          "alloc": 15,
+          "picked": 15
+        },
+        "text_dense": {
+          "population": 14,
+          "alloc": 10,
+          "picked": 10
+        },
+        "text_misc": {
+          "population": 32,
+          "alloc": 4,
+          "picked": 4
+        },
+        "text_multicolumns": {
+          "population": 97,
+          "alloc": 16,
+          "picked": 16
+        },
+        "text_multilang": {
+          "population": 47,
+          "alloc": 6,
+          "picked": 6
+        },
+        "text_ocr": {
+          "population": 118,
+          "alloc": 24,
+          "picked": 24
+        },
+        "text_simple": {
+          "population": 170,
+          "alloc": 23,
+          "picked": 23
+        },
+        "text_sparse": {
+          "population": 15,
+          "alloc": 2,
+          "picked": 2
+        }
+      }
+    },
+    "headings": {
+      "dimension": "formatting",
+      "population": 100,
+      "quota": 30,
+      "cap_per_source": 2,
+      "picked": 30,
+      "source_docs": 30,
+      "signature_pages": 0,
+      "signature_fields": 0,
+      "checkbox_pages": 0,
+      "blank_form_pages": 0,
+      "handwriting_pages": 0,
+      "financial_domain_pages": 26,
+      "strata": {
+        "financial": {
+          "population": 50,
+          "alloc": 22,
+          "picked": 22
+        },
+        "general": {
+          "population": 50,
+          "alloc": 8,
+          "picked": 8
+        }
+      }
+    },
+    "strikeout": {
+      "dimension": "formatting",
+      "population": 128,
+      "quota": 35,
+      "cap_per_source": 2,
+      "picked": 35,
+      "source_docs": 35,
+      "signature_pages": 0,
+      "signature_fields": 0,
+      "checkbox_pages": 0,
+      "blank_form_pages": 0,
+      "handwriting_pages": 0,
+      "financial_domain_pages": 15,
+      "strata": {
+        "hard-negative": {
+          "population": 18,
+          "alloc": 6,
+          "picked": 6
+        },
+        "inline-redline-deletion": {
+          "population": 48,
+          "alloc": 13,
+          "picked": 13
+        },
+        "legislative-deletion": {
+          "population": 14,
+          "alloc": 2,
+          "picked": 2
+        },
+        "non-revision-strikeout": {
+          "population": 19,
+          "alloc": 2,
+          "picked": 2
+        },
+        "ob-legalqa-redline": {
+          "population": 7,
+          "alloc": 5,
+          "picked": 5
+        },
+        "other": {
+          "population": 4,
+          "alloc": 0,
+          "picked": 0
+        },
+        "struck-table-content": {
+          "population": 18,
+          "alloc": 7,
+          "picked": 7
+        }
+      }
+    },
+    "underline": {
+      "dimension": "formatting",
+      "population": 125,
+      "quota": 35,
+      "cap_per_source": 2,
+      "picked": 35,
+      "source_docs": 35,
+      "signature_pages": 0,
+      "signature_fields": 0,
+      "checkbox_pages": 0,
+      "blank_form_pages": 0,
+      "handwriting_pages": 0,
+      "financial_domain_pages": 16,
+      "strata": {
+        "emphasis-underline": {
+          "population": 20,
+          "alloc": 2,
+          "picked": 2
+        },
+        "hard-negative": {
+          "population": 19,
+          "alloc": 8,
+          "picked": 8
+        },
+        "heading-underline": {
+          "population": 54,
+          "alloc": 6,
+          "picked": 6
+        },
+        "ob-legalqa-redline": {
+          "population": 7,
+          "alloc": 5,
+          "picked": 5
+        },
+        "other": {
+          "population": 1,
+          "alloc": 0,
+          "picked": 0
+        },
+        "table-or-cell-rule": {
+          "population": 6,
+          "alloc": 4,
+          "picked": 4
+        },
+        "tracked-change-underline": {
+          "population": 18,
+          "alloc": 10,
+          "picked": 10
+        }
+      }
+    },
+    "layout": {
+      "dimension": "layout",
+      "population": 535,
+      "quota": 90,
+      "cap_per_source": 2,
+      "picked": 90,
+      "source_docs": 84,
+      "signature_pages": 18,
+      "signature_fields": 0,
+      "checkbox_pages": 0,
+      "blank_form_pages": 0,
+      "handwriting_pages": 6,
+      "financial_domain_pages": 59,
+      "strata": {
+        "general_easy": {
+          "population": 191,
+          "alloc": 4,
+          "picked": 4
+        },
+        "general_hard": {
+          "population": 48,
+          "alloc": 1,
+          "picked": 1
+        },
+        "general_medium": {
+          "population": 153,
+          "alloc": 3,
+          "picked": 3
+        },
+        "general_other": {
+          "population": 36,
+          "alloc": 1,
+          "picked": 1
+        },
+        "image_scan": {
+          "population": 17,
+          "alloc": 8,
+          "picked": 8
+        },
+        "priority_acroforms": {
+          "population": 18,
+          "alloc": 12,
+          "picked": 12
+        },
+        "priority_finance": {
+          "population": 10,
+          "alloc": 8,
+          "picked": 8
+        },
+        "priority_financial_reports": {
+          "population": 19,
+          "alloc": 16,
+          "picked": 16
+        },
+        "priority_handwritting": {
+          "population": 6,
+          "alloc": 6,
+          "picked": 6
+        },
+        "priority_redlines": {
+          "population": 5,
+          "alloc": 5,
+          "picked": 5
+        },
+        "priority_scanWithTextLayer": {
+          "population": 14,
+          "alloc": 8,
+          "picked": 8
+        },
+        "priority_signature": {
+          "population": 18,
+          "alloc": 18,
+          "picked": 18
+        }
+      }
+    },
+    "charts": {
+      "dimension": "charts",
+      "population": 568,
+      "quota": 80,
+      "cap_per_source": 2,
+      "picked": 80,
+      "source_docs": 68,
+      "signature_pages": 0,
+      "signature_fields": 0,
+      "checkbox_pages": 0,
+      "blank_form_pages": 0,
+      "handwriting_pages": 0,
+      "financial_domain_pages": 23,
+      "strata": {
+        "3d_chart": {
+          "population": 71,
+          "alloc": 12,
+          "picked": 12
+        },
+        "exact": {
+          "population": 188,
+          "alloc": 32,
+          "picked": 32
+        },
+        "need_estimate": {
+          "population": 309,
+          "alloc": 36,
+          "picked": 36
+        }
+      }
+    }
+  }
+}

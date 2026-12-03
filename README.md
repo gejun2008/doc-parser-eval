@@ -87,6 +87,11 @@ cp .env.example .env                                 # 填凭证，.env 不入�
 | `parsebench_report.py` | ParseBench 结果文档生成 |
 | `parsebench_nodeep.py` | ParseBench deep parsing 消融（不调 API，从落盘主调用输出重建） |
 | `parsebench_verify.py` | ParseBench 总结复核：总结引用数字逐项比对落盘结果，检查 analyzeResult 完整性 |
+| `fetch_parsebench2.py` | ParseBench-2（v2.11）金融场景 1,000 份分层子集抽样下载（全 13 子集，含签名/表单/财报表/合同红线） |
+| `parsebench2_runner.py` | ParseBench-2 通用 runner（OpenAI 兼容 VLM / 本地 PyMuPDF 基线，裸 HTTP、全量落盘、断点续跑） |
+| `parsebench2_azure_runner.py` | ParseBench-2 Azure DI 基线 runner（13 子集，官方转换链） |
+| `parsebench2_score.py` | ParseBench-2 判分（官方 `parse-bench==2.2.4 --next --next_only` + 金融/签名专项汇总与 95% CI） |
+| `parsebench2_compare.py` | ParseBench-2 两系统逐文件配对比较（配对 bootstrap 95% CI + 符号检验） |
 | `consistency.py` | 重复一致性三层分析 |
 | `azure_di_runner.py` | Azure DI 基线 runner |
 | `compare_systems.py` | 两系统配对对照（McNemar） |
@@ -116,6 +121,9 @@ set -a && source .env && set +a
 语料按 `manifest.csv` 里的 `source_url` 可重新下载，也可从
 [Release v0.1-interim](https://github.com/gejun2008/doc-parser-eval/releases/tag/v0.1-interim)
 下载 `inf-eval-corpus.zip`（174.6 MB）。
+ParseBench-2 1,000 份测试集与官方判分器源码（v2.2.4）打包发布在
+[Release parsebench2-data-v2.11](https://github.com/gejun2008/doc-parser-eval/releases/tag/parsebench2-data-v2.11)
+（`data/parsebench2/manifest.csv` 与 `subset_meta.json` 入库，`data/parsebench2/subset/` 不入库；方法见 `docs/working/parsebench2-method.md`）。
 评测证据在 `dist/evidence_20260923.zip`（约 2 MB，含全部原始响应与判定结果）。
 **断言 `data/assertions/*.yaml` 入库**——那是评测的 GT。
 

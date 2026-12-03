@@ -13,5 +13,9 @@ report_input.md
 tools/vendor/omnidocbench_src/
 tools/vendor/.venv-omnidoc/
 data/parsebench/
+data/parsebench2/subset/
+data/parsebench2/raw_index/
 tools/vendor/parsebench_src/
 tools/vendor/.venv-parsebench/
+tools/vendor/parsebench2_src/
+tools/vendor/.venv-parsebench2/
