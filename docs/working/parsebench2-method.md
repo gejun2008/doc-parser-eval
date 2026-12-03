@@ -52,14 +52,14 @@
 
 ---
 
-## 4. 离线解压与运行方式
+## 4. 离线下载 zip 与运行方式（无需 `git clone`）
 
-从 [Release `parsebench2-data-v2.11`](https://github.com/gejun2008/doc-parser-eval/releases/tag/parsebench2-data-v2.11) 下载全部 zip 包与 `SHA256SUMS.txt` 至仓库根目录：
+从 [Release `parsebench2-data-v2.11`](https://github.com/gejun2008/doc-parser-eval/releases/tag/parsebench2-data-v2.11) 浏览器直接下载 **`parsebench2-complete-v2.11.zip`**（约 188 MB，一步到位，内含全部脚本、清单、1,000 份测试集 + GT 与官方 v2.2.4 源码）；若内网易断流，也可改为下载 `parsebench2-scripts-manifest.zip` + 5 个分包解压到同一目录。
 
 ```bash
-# 1. 校验并解压测试集（1,000 份原件 + GT）与官方 v2.2.4 判分器源码
-shasum -a 256 -c SHA256SUMS.txt
-for z in parsebench2-*.zip; do unzip -q -o "$z"; done
+# 1. 解压完整包并进入目录（Windows 直接右键解压）
+unzip parsebench2-complete-v2.11.zip
+cd parsebench2-fin-suite-v2.11
 
 # 2. 创建独立 Python 3.12 判分环境（与 v1 的 .venv-parsebench 完全隔离）
 uv venv -p 3.12 tools/vendor/.venv-parsebench2

@@ -121,7 +121,7 @@ set -a && source .env && set +a
 语料按 `manifest.csv` 里的 `source_url` 可重新下载，也可从
 [Release v0.1-interim](https://github.com/gejun2008/doc-parser-eval/releases/tag/v0.1-interim)
 下载 `inf-eval-corpus.zip`（174.6 MB）。
-ParseBench-2 1,000 份测试集与官方判分器源码（v2.2.4）打包发布在
+ParseBench-2 1,000 份完整离线包（免 `git clone`，推荐直接下载单个完整包 `parsebench2-complete-v2.11.zip`）与分包均发布在
 [Release parsebench2-data-v2.11](https://github.com/gejun2008/doc-parser-eval/releases/tag/parsebench2-data-v2.11)
 （`data/parsebench2/manifest.csv` 与 `subset_meta.json` 入库，`data/parsebench2/subset/` 不入库；方法见 `docs/working/parsebench2-method.md`）。
 评测证据在 `dist/evidence_20260923.zip`（约 2 MB，含全部原始响应与判定结果）。
