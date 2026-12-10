@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocEval Studio v2.0 — ParseBench + olmOCR + OmniDoc-Fin-ZH 评估看板</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --indigo: #4f46e5;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.5px;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+    }
+    .brand-title { font-size: 15.5px; font-weight: 700; color: var(--text); letter-spacing: -0.2px; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+    .topbar-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16);
+    }
+
+    /* Navigation Tabs */
+    .nav-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .nav-tab {
+      position: relative;
+      border: none;
+      background: transparent;
+      padding: 13px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: color 0.15s;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active { color: var(--primary); }
+    .nav-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 0;
+      height: 2.5px;
+      border-radius: 2px 2px 0 0;
+      background: var(--primary);
+    }
+    .tab-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Main Container */
+    .container { max-width: 1440px; margin: 0 auto; padding: 22px 28px 48px; }
+    .panel { display: none; animation: fadeIn 0.2s ease; }
+    .panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Grids */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 18px 20px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .card-desc { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .kpi-val {
+      font-size: 25px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.5px;
+    }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 20px; }
+    .grid-1-2 { display: grid; grid-template-columns: 385px 1fr; gap: 18px; align-items: start; }
+
+    /* Controls */
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .btn-group {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .seg-btn.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--surface-alt); border-color: var(--border-strong); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-emerald { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+    .btn-emerald:hover { background: #047857; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    select, input[type="text"], input[type="number"], textarea {
+      font-family: var(--font);
+      font-size: 13px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th {
+      text-align: left;
+      padding: 10px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td { padding: 11px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:hover { background: #f8fbff; }
+    tbody tr.highlight-row { background: #eff6ff; }
+
+    .model-name-cell { display: flex; align-items: center; gap: 9px; }
+    .color-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .model-tag {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .model-tag.new { background: #dbeafe; border-color: #93c5fd; color: #1d4ed8; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-pass { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-warn { background: var(--amber-soft); color: var(--amber); }
+    .badge-fail { background: var(--rose-soft); color: var(--rose); }
+    .badge-base { background: #f1f5f9; color: #475569; }
+
+    .score-strong { font-weight: 800; font-size: 14.5px; color: var(--text); }
+    .delta-pos { color: var(--emerald); font-weight: 700; }
+    .delta-neg { color: var(--rose); font-weight: 700; }
+    .delta-neu { color: var(--text-muted); font-weight: 600; }
+
+    /* Mini Bar */
+    .mini-bar-wrap { display: flex; align-items: center; gap: 7px; min-width: 88px; }
+    .mini-bar { flex: 1; height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+    .mini-bar-fill { height: 100%; border-radius: 999px; }
+
+    /* Charts SVG */
+    .chart-box { position: relative; width: 100%; min-height: 290px; display: flex; align-items: center; justify-content: center; }
+    .legend-row { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 200;
+      background: rgba(15, 23, 42, 0.95);
+      color: #fff;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      display: none;
+      max-width: 270px;
+    }
+
+    /* Slice Bars */
+    .slice-row {
+      display: grid;
+      grid-template-columns: 205px 1fr 118px;
+      align-items: center;
+      gap: 14px;
+      padding: 9px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .slice-row:last-child { border-bottom: none; }
+    .slice-meta { font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .slice-sub { font-size: 11px; color: var(--text-muted); font-family: var(--mono); }
+    .dual-bars { display: flex; flex-direction: column; gap: 5px; }
+    .bar-track { height: 9px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+    .bar-fill-base { height: 100%; background: #94a3b8; border-radius: 999px; }
+    .bar-fill-cand { height: 100%; background: #2563eb; border-radius: 999px; }
+
+    /* Badcase Inspector */
+    .sample-list { display: flex; flex-direction: column; gap: 8px; max-height: 640px; overflow-y: auto; }
+    .sample-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      cursor: pointer;
+      background: var(--surface);
+      transition: all 0.15s;
+    }
+    .sample-item:hover { border-color: #93c5fd; background: #f8fbff; }
+    .sample-item.active { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1); }
+    .doc-preview { background: #f8fafc; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 15px; font-size: 12.5px; }
+    .mock-page {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      font-family: Georgia, "Songti SC", serif;
+      color: #1e293b;
+    }
+    .mock-page.blurry { background: #f8f6ef; filter: contrast(0.92); }
+    .diff-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .diff-box { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; display: flex; flex-direction: column; }
+    .diff-box-head {
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .diff-code {
+      padding: 11px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      background: #fff;
+      flex: 1;
+      overflow-x: auto;
+    }
+    .hl-err { background: #ffe4e6; color: #be123c; padding: 0 2px; border-radius: 3px; text-decoration: line-through; }
+    .hl-ok { background: #d1fae5; color: #065f46; padding: 0 2px; border-radius: 3px; font-weight: 600; }
+
+    /* Form & Pipeline */
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+    .code-preview {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .pipeline-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .p-step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .p-step.running { border-color: var(--primary); background: var(--primary-soft); }
+    .p-step.done { border-color: #a7f3d0; background: var(--emerald-soft); }
+    .p-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      background: #e2e8f0;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .p-step.running .p-icon { background: var(--primary); color: #fff; }
+    .p-step.done .p-icon { background: var(--emerald); color: #fff; }
+    .log-box {
+      margin-top: 12px;
+      background: #0f172a;
+      color: #94a3b8;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      height: 172px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+    .log-box .ok { color: #34d399; }
+    .log-box .info { color: #60a5fa; }
+    .log-box .warn { color: #fbbf24; }
+
+    /* Weight Sliders & Arch */
+    .slider-row { display: grid; grid-template-columns: 175px 1fr 56px; align-items: center; gap: 14px; padding: 8px 0; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+    .arch-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+    .arch-box { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; background: var(--surface-alt); }
+    .arch-box h4 { font-size: 13.5px; color: var(--primary); margin-bottom: 6px; }
+    .arch-box ul { padding-left: 16px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.65; }
+
+    /* Toast & Callout */
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 300;
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.25s ease;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .callout {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-1-2, .diff-grid, .arch-flow { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">DE</div>
+      <div>
+        <div class="brand-title">DocEval Studio v2.0 · 金融文档智能模型评估看板</div>
+        <div class="brand-sub">ParseBench (金融/保险/图表) · olmOCR-Bench (1,403p) · OmniDoc-Fin-ZH (180p 中文精选) · Private Gold</div>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span class="pill"><span class="dot"></span> SIT 评测引擎在线 · 0 重启热接入</span>
+      <span class="pill">评测仓库: doc-parser-eval</span>
+      <span class="pill" id="weightVersionPill">权重方案: weights_v2.0</span>
+      <span class="pill" id="goldFlywheelPill">私有回归集: 320 页</span>
+    </div>
+  </header>
+
+  <!-- Navigation -->
+  <nav class="nav-bar">
+    <button class="nav-tab active" data-tab="l1">L1 全局排行榜</button>
+    <button class="nav-tab" data-tab="l2">L2 A/B 切片对比</button>
+    <button class="nav-tab" data-tab="l3">L3 Badcase 样本下钻</button>
+    <button class="nav-tab" data-tab="run">自助评测 &amp; SIT 热接入 <span class="tab-badge">Live Demo</span></button>
+    <button class="nav-tab" data-tab="arch">推打解耦模拟器 &amp; 架构</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ==================== PANEL L1 ==================== -->
+    <section id="panel-l1" class="panel active">
+      <div class="kpi-grid" id="l1KpiGrid"></div>
+
+      <div class="card" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">多基准融合模型与 OCR 排行榜（Leaderboard）</div>
+            <div class="card-desc">切换测试集可观察同一模型在英文企业集（ParseBench）、通用压测集（olmOCR）与中文金融补盲集（OmniDoc-Fin-ZH 180p）上的差异</div>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <div class="btn-group" id="datasetFilterGroup">
+              <button class="seg-btn active" data-ds="all">三基准综合</button>
+              <button class="seg-btn" data-ds="parsebench">ParseBench (英企金融/保险)</button>
+              <button class="seg-btn" data-ds="olmocr">olmOCR-Bench (1,403p)</button>
+              <button class="seg-btn" data-ds="omnidoc_fin">OmniDoc-Fin-ZH (180p)</button>
+              <button class="seg-btn" data-ds="biz">私有回归集 (320p)</button>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="switchTab('run')">+ SIT 热接入新模型</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>模型 / 被测服务 (SUT)</th>
+                <th>接入层级</th>
+                <th>统一总分</th>
+                <th>金融/复杂表格</th>
+                <th>忠实度与格式</th>
+                <th>版面与定位</th>
+                <th>图表与公式</th>
+                <th>严重度与E2E</th>
+                <th>P95 延迟</th>
+                <th>成本 / 1k页</th>
+                <th>致命错误率</th>
+                <th>Quality Gate</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">五维能力雷达图（防短板掩盖）</div>
+              <div class="card-desc">叠加对比不同模型边界；注意区分“英文 ParseBench 强但中文财报表偏弱”的偏科方案</div>
+            </div>
+          </div>
+          <div class="chart-box" id="radarBox"></div>
+          <div class="legend-row" id="radarLegend"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">质量 vs 成本 / 延迟 帕累托前沿</div>
+              <div class="card-desc">越靠左上角越优（高总分 + 低成本 / 低延迟），辅助决策全量替换还是条件路由</div>
+            </div>
+            <div class="btn-group" id="paretoAxisGroup">
+              <button class="seg-btn active" data-axis="cost">X轴: 单页成本</button>
+              <button class="seg-btn" data-axis="latency">X轴: P95 延迟</button>
+            </div>
+          </div>
+          <div class="chart-box" id="paretoBox"></div>
+          <div class="legend-row" style="justify-content:space-between; color:var(--text-muted);">
+            <span>悬停散点查看完整工程与严重度指标</span>
+            <span>虚线 = 帕累托最优边界 (Pareto Frontier)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL L2 ==================== -->
+    <section id="panel-l2" class="panel">
+      <div class="card" style="margin-bottom: 18px;">
+        <div class="toolbar" style="margin-bottom:0;">
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div>
+              <span style="font-size:12px; font-weight:700; color:var(--text-muted); margin-right:6px;">基线方案 (Baseline)</span>
+              <select id="baseSelect"></select>
+            </div>
+            <span style="font-weight:800; color:var(--text-muted);">VS</span>
+            <div>
+              <span style="font-size:12px; font-weight:700; color:var(--primary); margin-right:6px;">候选方案 (Candidate)</span>
+              <select id="candSelect"></select>
+            </div>
+          </div>
+          <div id="abGateSummary"></div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="abDeltaCards"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">跨三基准特征切片对比（Slice Breakdown）</div>
+              <div class="card-desc">覆盖 ParseBench 图表/语义格式、olmOCR 多栏/扫描、以及 OmniDoc-Fin-ZH 中文研报与保险表格</div>
+            </div>
+          </div>
+          <div id="sliceBarsContainer"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">各数据集原生指标对比（Raw Native Metrics）</div>
+              <div class="card-desc">保留 ParseBench 严重度、olmOCR 断言通过率、OmniDoc-Fin-ZH 表格 TEDS 原始口径</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>数据集</th>
+                  <th>原生指标</th>
+                  <th>Baseline</th>
+                  <th>Candidate</th>
+                  <th>Δ 变化</th>
+                </tr>
+              </thead>
+              <tbody id="nativeMetricsBody"></tbody>
+            </table>
+          </div>
+          <div style="margin-top:16px; padding:12px; border-radius:8px; background:var(--surface-alt); border:1px solid var(--border); font-size:12.5px; color:var(--text-secondary);" id="abConclusionBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL L3 ==================== -->
+    <section id="panel-l3" class="panel">
+      <div class="grid-1-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">典型金融/保险 Badcase 列表</div>
+              <div class="card-desc">按严重度与退化幅度排序，点击展开四栏 Diff</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <select id="badcaseFilter" style="width:100%;">
+              <option value="all">全部基准切片（4 个典型金融/保险样本）</option>
+              <option value="parsebench">ParseBench · 删除线语义 + 图表数据</option>
+              <option value="omnidoc_fin">OmniDoc-Fin-ZH · 中文研报跨行表 / 保险表</option>
+              <option value="olmocr">olmOCR-Bench · 老旧扫描复读退化</option>
+            </select>
+          </div>
+          <div class="sample-list" id="sampleList"></div>
+        </div>
+
+        <div class="card" id="inspectorDetail"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL RUN (SIT HOT ONBOARD) ==================== -->
+    <section id="panel-run" class="panel">
+      <div class="callout">
+        <strong>SIT 动态热接入演示说明（衔接 <code>doc-parser-eval</code>）：</strong>
+        评估平台常驻 SIT <strong>无需重启、无需进程内热改代码</strong>。标准模型 API 通过 <strong>Level 1 配置注册</strong>直接开跑；涉及后端适配/路由修改的分支服务，只需部署独立 SIT 预览实例并暴露 <strong>Level 2 统一 <code>POST /predict</code> 契约</strong>，在此注册 Endpoint 即可立即执行 ParseBench + olmOCR + OmniDoc-Fin-ZH 评测并入榜。
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">注册新模型 / SIT 服务并发起异步评测</div>
+              <div class="card-desc">选择接入层级或点击快捷填充，模拟 SIT 热接入全链路</div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="fillPreset('vlm_api')">快捷填充: Level 1 新模型 API (VLM-Next-72B)</button>
+            <button class="btn btn-sm" onclick="fillPreset('sit_service')">快捷填充: Level 2 SIT 金融路由服务 (FinHybrid-v2)</button>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>接入模式（解耦层级）</label>
+              <select id="sutAdapterType" onchange="updateContractPreview()">
+                <option value="openai_vision">Level 1 · 标准 OpenAI-Compatible API（零代码）</option>
+                <option value="custom_predict">Level 2 · 自定义 SIT 预览服务 (POST /predict)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>模型 / 服务名称（榜单展示名）</label>
+              <input type="text" id="sutName" value="VLM-Next-72B (SIT 新模型)" oninput="updateContractPreview()" />
+            </div>
+            <div class="field full">
+              <label>SIT Endpoint URL</label>
+              <input type="text" id="sutEndpoint" value="https://vlm-gateway.example.com/v1/chat/completions" oninput="updateContractPreview()" />
+            </div>
+            <div class="field">
+              <label>测试数据集与阶段</label>
+              <select id="sutDataset" onchange="updateContractPreview()">
+                <option value="smoke_200">阶段 A · 三基准冒烟集 (200p: PB 80 + olmOCR 60 + Fin-ZH 60)</option>
+                <option value="omnidoc_fin_180">专项 · OmniDoc-Fin-ZH 中文金融精选 (180p)</option>
+                <option value="full_three">阶段 B · 全量三基准 (ParseBench + olmOCR + Fin-ZH)</option>
+                <option value="biz_gold">阶段 C · 业务私有回归金标 (320p Must-Pass)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Prompt / 评测模板版本</label>
+              <select id="sutPrompt" onchange="updateContractPreview()">
+                <option value="fin_doc_md_v2.4">fin_doc_md_v2.4（财务跨行表 + 删除线 + 图表）</option>
+                <option value="doc_generic_v1.8">doc_generic_v1.8（通用基线模板）</option>
+                <option value="service_internal">服务内部编排（由 /predict 托管）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>最大并发限流 (Concurrency)</label>
+              <input type="number" id="sutConcurrency" value="8" min="1" max="64" oninput="updateContractPreview()" />
+            </div>
+            <div class="field">
+              <label>版本溯源 Commit / Model Tag</label>
+              <input type="text" id="sutCommit" value="vlm-next-72b-fp8@202612" oninput="updateContractPreview()" />
+            </div>
+          </div>
+
+          <div style="margin-top:16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <label style="font-size:12.5px; color:var(--text-secondary); display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="useCacheCheck" checked /> 启用推理产物缓存（相同 dataset + sut + commit + prompt 复用）
+            </label>
+            <button class="btn btn-primary" id="runEvalBtn" onclick="startSimulatedEval()">▶ 发起异步评测（0 重启热执行）</button>
+          </div>
+
+          <div style="margin-top:16px;">
+            <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">自动生成的注册契约 / 调度 Payload 预览</div>
+            <div class="code-preview" id="contractPreview"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">异步评测执行流水线（Live Execution）</div>
+              <div class="card-desc">实时演示热注册、缓存检索、异步推理、三基准专评器与 Quality Gate 校验</div>
+            </div>
+            <span class="badge badge-base" id="pipelineStatusBadge">待命 Idle</span>
+          </div>
+
+          <div class="pipeline-steps" id="pipelineSteps">
+            <div class="p-step" data-step="0">
+              <div class="p-icon">1</div>
+              <div><strong>SUT 热注册与连通性探活</strong><div style="font-size:12px;color:var(--text-muted)">写入配置中心，校验 Endpoint 并锁定 doc-parser-eval 评测版本</div></div>
+            </div>
+            <div class="p-step" data-step="1">
+              <div class="p-icon">2</div>
+              <div><strong>推理产物缓存检索 (Inference Cache)</strong><div style="font-size:12px;color:var(--text-muted)">按 (dataset_ver, sut_id, commit, prompt_hash) 查重跳过已测页</div></div>
+            </div>
+            <div class="p-step" data-step="2">
+              <div class="p-icon">3</div>
+              <div><strong>异步推理执行 &amp; 工程指标采集</strong><div style="font-size:12px;color:var(--text-muted)">按模型并发上限分片调用，落盘原始输出、P95 延迟与 Token 成本</div></div>
+            </div>
+            <div class="p-step" data-step="3">
+              <div class="p-icon">4</div>
+              <div><strong>三基准解耦专评 &amp; 归一化总分计算</strong><div style="font-size:12px;color:var(--text-muted)">分别运行 ParseBench / olmOCR / OmniDoc-Fin-ZH 专评器，按 weights_v2.0 合成</div></div>
+            </div>
+            <div class="p-step" data-step="4">
+              <div class="p-icon">5</div>
+              <div><strong>严重度 Quality Gate 校验 &amp; 榜单入库</strong><div style="font-size:12px;color:var(--text-muted)">校验 Critical 错误率、中文财务表 TEDS、回归集与 SLA，自动刷新看板</div></div>
+            </div>
+          </div>
+
+          <div class="log-box" id="pipelineLog">
+            <div>[System] doc-parser-eval 调度引擎就绪。等待 SIT 模型注册与任务提交...</div>
+          </div>
+
+          <div id="runResultBanner" style="display:none; margin-top:14px; padding:14px; border-radius:8px; border:1px solid #a7f3d0; background:var(--emerald-soft);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+              <div>
+                <div style="font-weight:700; color:#065f46; font-size:14px;" id="runResultTitle"></div>
+                <div style="font-size:12.5px; color:#047857; margin-top:2px;" id="runResultDesc"></div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-emerald btn-sm" onclick="switchTab('l1')">去 L1 看榜单排名</button>
+                <button class="btn btn-sm" onclick="switchTab('l2')">去 L2 做 A/B 对比</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL ARCH & WEIGHT SIMULATOR ==================== -->
+    <section id="panel-arch" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">推理与打分解耦演示：金融场景权重模拟器</div>
+              <div class="card-desc">切换业务权重侧重（财报/保单强表格 vs 投研强图表），毫秒级重算全量榜单，<strong>0 次重调模型 API</strong></div>
+            </div>
+            <button class="btn btn-sm" onclick="resetWeights()">重置默认 weights_v2.0</button>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="applyWeightPreset('balanced')">默认均衡 v2.0 (30/25/20/15/10)</button>
+            <button class="btn btn-sm" onclick="applyWeightPreset('finance')">财报/保单强表格严控 (45/25/10/5/15)</button>
+            <button class="btn btn-sm" onclick="applyWeightPreset('research')">投研报告强图表公式 (20/20/15/35/10)</button>
+          </div>
+
+          <div id="weightSliders"></div>
+
+          <div style="margin-top:12px; padding:10px 12px; border-radius:8px; background:var(--emerald-soft); color:#065f46; font-size:12.5px; font-weight:600;">
+            ✓ 已基于缓存的三基准推理产物实时重算（耗时 &lt; 2 ms · 额外 API 费用: $0.00），L1 排行榜与帕累托图已同步刷新。
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">实时重算后排名预览</div>
+              <div class="card-desc">观察不同业务权重下，英文强模型与中文混合路由方案的排位变化</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>当前排名</th>
+                  <th>模型 / 服务</th>
+                  <th>重算总分</th>
+                  <th>相较默认分差</th>
+                  <th>Quality Gate</th>
+                </tr>
+              </thead>
+              <tbody id="weightPreviewBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">场景 A 三基准组合与 SIT 解耦工程架构总览</div>
+            <div class="card-desc">统一沉淀至 <code>doc-parser-eval</code> 仓库：ParseBench 主攻企业语义/图表 + olmOCR 压测基础硬实力 + OmniDoc-Fin-ZH 180p 补齐中文金融盲区</div>
+          </div>
+        </div>
+        <div class="arch-flow">
+          <div class="arch-box">
+            <h4>1. 三基准互补分工</h4>
+            <ul>
+              <li><strong>ParseBench（主集）</strong>：英文金融/保险/表单语义、图表数据、删除线格式与严重度加权评分。</li>
+              <li><strong>olmOCR-Bench（1,403p）</strong>：公式、多栏、老旧扫描、小字、页眉页脚确定性单元测试。</li>
+              <li><strong>OmniDoc-Fin-ZH（180p 精选）</strong>：剔除 89% 冗余教材/试卷，专测中文券商研报、股市/保险跨行与少线财务表。</li>
+            </ul>
+          </div>
+          <div class="arch-box">
+            <h4>2. SIT 0 重启热接入 + 推打解耦</h4>
+            <ul>
+              <li><strong>Level 1 标准 API</strong>：页面注册端点与 Prompt 模板即刻开跑。</li>
+              <li><strong>Level 2 定制服务预览</strong>：分支独立部署暴露 <code>POST /predict</code>，评估平台常驻 0 重启。</li>
+              <li><strong>推理产物缓存</strong>：绑定 <code>doc-parser-eval</code> Commit 与 Prompt Hash，调权重/修打分器零成本重算。</li>
+            </ul>
+          </div>
+          <div class="arch-box">
+            <h4>3. 严重度门禁 + 数据飞轮</h4>
+            <ul>
+              <li><strong>Quality Gate 红线</strong>：严控 ParseBench Critical 错误率 (&lt;1%)、中文财务表 TEDS 不退化与私有回归集 ≥ 99%。</li>
+              <li><strong>路由决策</strong>：借帕累托图落地“简单页走 OCR，中文复杂财报/图表页走 VLM”。</li>
+              <li><strong>Badcase 飞轮</strong>：L3 一键收录错例，迭代私有金标集。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="tooltip" id="tooltip"></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==================== STATE & DATA ====================
+    const DIM_KEYS = [
+      { key: 'tables', label: '金融/复杂表格', defaultWeight: 30 },
+      { key: 'faith', label: '忠实度与语义格式', defaultWeight: 25 },
+      { key: 'layout', label: '版面阅读序与定位', defaultWeight: 20 },
+      { key: 'charts', label: '图表与公式解析', defaultWeight: 15 },
+      { key: 'severity', label: '严重度安全与E2E', defaultWeight: 10 }
+    ];
+
+    let weights = { tables: 30, faith: 25, layout: 20, charts: 15, severity: 10 };
+    let currentDatasetFilter = 'all';
+    let currentParetoAxis = 'cost';
+    let privateGoldCount = 320;
+    let selectedSampleId = 's1';
+    let activeRadarModels = new Set(['ocr_v3', 'vlm_en_pro', 'vlm_flash', 'hybrid_v1']);
+
+    const MODELS = [
+      {
+        id: 'ocr_v3',
+        name: 'OCR-Pipeline-v3 (当前线上基线)',
+        shortName: 'OCR-v3 (基线)',
+        tier: 'Level 2 · 传统OCR服务',
+        isBaseline: true,
+        isNew: false,
+        color: '#64748b',
+        scores: { tables: 74.2, faith: 83.5, layout: 79.4, charts: 48.0, severity: 81.0 },
+        dsBonus: { all: 0, parsebench: -3.2, olmocr: -2.0, omnidoc_fin: 1.5, biz: 1.2 },
+        p95LatencyMs: 620,
+        costPer1k: 1.2,
+        criticalErrRate: 1.8,
+        bizRegPass: 99.0,
+        native: { pb_severity: 71.4, pb_charts: 34.5, pb_tables: 73.0, olmocr_pass: 71.8, zh_fin_teds: 76.2, zh_fin_ned: 0.124, biz_f1: 86.2 },
+        slices: { pb_tables: 73.0, pb_charts: 34.5, pb_semantic: 68.4, pb_grounding: 84.2, olm_multi_col: 77.5, olm_math_scans: 62.4, zh_fin_tables: 76.2, zh_insurance: 78.0 }
+      },
+      {
+        id: 'vlm_flash',
+        name: 'VLM-Flash-2.0 (轻量多模态)',
+        shortName: 'VLM-Flash-2.0',
+        tier: 'Level 1 · OpenAI API',
+        isBaseline: false,
+        isNew: false,
+        color: '#0ea5e9',
+        scores: { tables: 84.8, faith: 89.2, layout: 85.6, charts: 81.4, severity: 86.5 },
+        dsBonus: { all: 0, parsebench: 0.8, olmocr: 0.6, omnidoc_fin: -1.6, biz: -0.5 },
+        p95LatencyMs: 1480,
+        costPer1k: 3.8,
+        criticalErrRate: 0.8,
+        bizRegPass: 99.1,
+        native: { pb_severity: 86.2, pb_charts: 82.0, pb_tables: 86.1, olmocr_pass: 84.2, zh_fin_teds: 81.4, zh_fin_ned: 0.098, biz_f1: 88.4 },
+        slices: { pb_tables: 86.1, pb_charts: 82.0, pb_semantic: 87.5, pb_grounding: 84.0, olm_multi_col: 85.4, olm_math_scans: 81.8, zh_fin_tables: 81.4, zh_insurance: 82.5 }
+      },
+      {
+        id: 'vlm_en_pro',
+        name: 'VLM-Pro-2.5 (海外旗舰 · 英文极强)',
+        shortName: 'VLM-Pro-2.5',
+        tier: 'Level 1 · OpenAI API',
+        isBaseline: false,
+        isNew: false,
+        color: '#6366f1',
+        scores: { tables: 90.4, faith: 93.6, layout: 91.2, charts: 93.4, severity: 91.8 },
+        dsBonus: { all: 0, parsebench: 2.2, olmocr: 1.5, omnidoc_fin: -3.4, biz: -0.4 },
+        p95LatencyMs: 3650,
+        costPer1k: 14.5,
+        criticalErrRate: 0.6,
+        bizRegPass: 99.3,
+        native: { pb_severity: 93.8, pb_charts: 94.1, pb_tables: 93.5, olmocr_pass: 91.8, zh_fin_teds: 85.2, zh_fin_ned: 0.089, biz_f1: 91.6 },
+        slices: { pb_tables: 93.5, pb_charts: 94.1, pb_semantic: 94.2, pb_grounding: 90.5, olm_multi_col: 91.4, olm_math_scans: 92.6, zh_fin_tables: 85.2, zh_insurance: 84.1 }
+      },
+      {
+        id: 'hybrid_v1',
+        name: 'Hybrid-Router-v1 (中英金融混合路由)',
+        shortName: 'Hybrid-Router-v1',
+        tier: 'Level 2 · 业务服务 /predict',
+        isBaseline: false,
+        isNew: false,
+        color: '#10b981',
+        scores: { tables: 91.8, faith: 92.4, layout: 90.2, charts: 88.6, severity: 93.2 },
+        dsBonus: { all: 0, parsebench: 0.4, olmocr: -0.2, omnidoc_fin: 2.1, biz: 1.3 },
+        p95LatencyMs: 1720,
+        costPer1k: 5.4,
+        criticalErrRate: 0.4,
+        bizRegPass: 99.7,
+        native: { pb_severity: 91.6, pb_charts: 89.2, pb_tables: 91.0, olmocr_pass: 88.7, zh_fin_teds: 93.1, zh_fin_ned: 0.062, biz_f1: 94.3 },
+        slices: { pb_tables: 91.0, pb_charts: 89.2, pb_semantic: 91.5, pb_grounding: 91.8, olm_multi_col: 89.8, olm_math_scans: 88.2, zh_fin_tables: 93.1, zh_insurance: 92.4 }
+      },
+      {
+        id: 'vlm_legacy',
+        name: 'OpenVLM-7B-Local (旧版开源试跑)',
+        shortName: 'OpenVLM-7B',
+        tier: 'Level 1 · OpenAI API',
+        isBaseline: false,
+        isNew: false,
+        color: '#f43f5e',
+        scores: { tables: 67.5, faith: 81.2, layout: 74.8, charts: 65.0, severity: 72.0 },
+        dsBonus: { all: 0, parsebench: -2.1, olmocr: -1.4, omnidoc_fin: -2.8, biz: -2.0 },
+        p95LatencyMs: 2240,
+        costPer1k: 2.1,
+        criticalErrRate: 3.1,
+        bizRegPass: 95.4,
+        native: { pb_severity: 69.2, pb_charts: 61.5, pb_tables: 68.4, olmocr_pass: 72.4, zh_fin_teds: 65.8, zh_fin_ned: 0.168, biz_f1: 77.8 },
+        slices: { pb_tables: 68.4, pb_charts: 61.5, pb_semantic: 72.0, pb_grounding: 74.2, olm_multi_col: 73.1, olm_math_scans: 72.2, zh_fin_tables: 65.8, zh_insurance: 67.4 }
+      }
+    ];
+
+    const SLICE_META = [
+      { key: 'pb_tables', label: '企业金融/保险复杂表格', tag: 'ParseBench · Tables' },
+      { key: 'pb_charts', label: '财报/研报图表数据抽取', tag: 'ParseBench · Charts' },
+      { key: 'pb_semantic', label: '语义格式(删除线/上标/表单)', tag: 'ParseBench · Semantic Fmt' },
+      { key: 'pb_grounding', label: '视觉坐标定位 (Grounding)', tag: 'ParseBench · Visual Grounding' },
+      { key: 'olm_multi_col', label: '多栏排版与页眉页脚过滤', tag: 'olmOCR · 497p' },
+      { key: 'olm_math_scans', label: '公式与老旧低清扫描', tag: 'olmOCR · 656p' },
+      { key: 'zh_fin_tables', label: '中文研报跨行/少线财务表', tag: 'OmniDoc-Fin-ZH · 122p' },
+      { key: 'zh_insurance', label: '中文保险条款与保费表', tag: 'OmniDoc-Fin-ZH · 36p' }
+    ];
+
+    const BADCASES = [
+      {
+        id: 's1',
+        sampleName: 'parsebench__insurance_policy_endorsement_p04',
+        dataset: 'ParseBench',
+        dsKey: 'parsebench',
+        sliceLabel: '语义格式(删除线) + 图表数据 · CRITICAL',
+        baseScore: 51.0,
+        candScore: 94.2,
+        metricName: 'Severity Score',
+        causeHint: '【ParseBench 致命错误示例】保单批单中旧保费含删除线（已作废），传统 OCR 丢弃删除线格式导致 Agent 误把作废保费当现行费率，同时漏掉右侧赔付趋势柱状图数据。',
+        promoted: false,
+        mockHtml: `
+          <div style="font-size:11px;color:#64748b;margin-bottom:6px;">[模拟原页渲染 · 英文商业保险批单 + 季度赔付图表]</div>
+          <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:12px;align-items:center;">
+            <div>
+              <div style="font-weight:700;margin-bottom:4px;">Policy Endorsement #INS-2026-881</div>
+              <div style="font-size:12px;">Annual Premium: <span style="text-decoration:line-through;color:#b91c1c;">$1,240.00</span> <strong style="color:#047857;">$980.00</strong><sup>1</sup></div>
+              <div style="font-size:11px;color:#475569;margin-top:4px;"><sup>1</sup> Effective Q3 after no-claim discount.</div>
+            </div>
+            <div style="border:1px solid #cbd5e1;padding:6px 8px;border-radius:4px;background:#f8fafc;">
+              <div style="font-size:10px;font-weight:700;margin-bottom:4px;">Quarterly Loss Ratio (%)</div>
+              <div style="display:flex;align-items:flex-end;gap:8px;height:44px;font-size:9.5px;text-align:center;">
+                <div style="flex:1"><div style="height:24px;background:#3b82f6;border-radius:2px 2px 0 0;"></div>Q1:52%</div>
+                <div style="flex:1"><div style="height:31px;background:#3b82f6;border-radius:2px 2px 0 0;"></div>Q2:61%</div>
+                <div style="flex:1"><div style="height:21px;background:#10b981;border-radius:2px 2px 0 0;"></div>Q3:48%</div>
+              </div>
+            </div>
+          </div>`,
+        gold: `Policy Endorsement #INS-2026-881\nAnnual Premium: ~~$1,240.00~~ **$980.00**[^1]\n[^1]: Effective Q3 after no-claim discount.\n\n[Chart: Quarterly Loss Ratio (%)]\n| Quarter | Loss Ratio |\n|---|---|\n| Q1 | 52% |\n| Q2 | 61% |\n| Q3 | 48% |`,
+        baseline: `Policy Endorsement #INS-2026-881\nAnnual Premium: <span class="hl-err">$1,240.00 $980.001</span>\n1 Effective Q3 after no-claim discount.\n<span class="hl-err">[Chart Omitted - No Data Extracted]</span>`,
+        candidate: `Policy Endorsement #INS-2026-881\nAnnual Premium: <span class="hl-ok">~~$1,240.00~~ **$980.00**[^1]</span>\n[^1]: Effective Q3 after no-claim discount.\n\n<span class="hl-ok">[Chart: Quarterly Loss Ratio (%)]</span>\n| Q1: 52% | Q2: 61% | Q3: 48% |`
+      },
+      {
+        id: 's2',
+        sampleName: 'omnidoc__research_report_zh_p003',
+        dataset: 'OmniDoc-Fin-ZH',
+        dsKey: 'omnidoc_fin',
+        sliceLabel: '中文券商研报跨行合并表 (table_span)',
+        baseScore: 64.5,
+        candScore: 93.4,
+        metricName: 'TEDS',
+        causeHint: '【为什么需要 OmniDoc-Fin-ZH】该样本来自公开中文券商研报，包含跨行 rowspan + 三线少线样式；海外纯英文强模型也偶发列错位，中文金融混合路由完美保留合并单元格。',
+        promoted: false,
+        mockHtml: `
+          <div style="font-size:11px;color:#64748b;margin-bottom:6px;">[模拟原页渲染 · A股券商研报财务预测三线合并表]</div>
+          <div style="font-weight:700;margin-bottom:6px;">表 2：分业务营业收入及毛利率预测（亿元）</div>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;">
+            <tr style="border-top:2px solid #0f172a;border-bottom:1px solid #64748b;"><th style="padding:4px;text-align:left;" rowspan="2">分项业务</th><th style="padding:4px;" colspan="2">2025E</th><th style="padding:4px;" rowspan="2">2026E 增速</th></tr>
+            <tr style="border-bottom:1px solid #94a3b8;"><th style="padding:4px;">营收</th><th style="padding:4px;">毛利率</th></tr>
+            <tr><td style="padding:4px;" rowspan="2">核心金融云</td><td style="padding:4px;text-align:center;">42.8</td><td style="padding:4px;text-align:center;">58.4%</td><td style="padding:4px;text-align:center;">+21.5%</td></tr>
+            <tr style="border-bottom:2px solid #0f172a;"><td style="padding:4px;text-align:center;">46.1</td><td style="padding:4px;text-align:center;">60.2%</td><td style="padding:4px;text-align:center;">+23.0%</td></tr>
+          </table>`,
+        gold: `<table>\n  <tr><th rowspan="2">分项业务</th><th colspan="2">2025E</th><th rowspan="2">2026E 增速</th></tr>\n  <tr><th>营收</th><th>毛利率</th></tr>\n  <tr><td rowspan="2">核心金融云</td><td>42.8</td><td>58.4%</td><td>+21.5%</td></tr>\n  <tr><td>46.1</td><td>60.2%</td><td>+23.0%</td></tr>\n</table>`,
+        baseline: `| 分项业务 | 2025E | 2026E 增速 |\n|---|---|---|\n| 核心金融云 | <span class="hl-err">营收 42.8 58.4%</span> | +21.5% |\n| <span class="hl-err">46.1</span> | <span class="hl-err">60.2%</span> | +23.0% |`,
+        candidate: `<table>\n  <tr><th <span class="hl-ok">rowspan="2"</span>>分项业务</th><th <span class="hl-ok">colspan="2"</span>>2025E</th><th rowspan="2">2026E 增速</th></tr>\n  <tr><th>营收</th><th>毛利率</th></tr>\n  <tr><td <span class="hl-ok">rowspan="2"</span>>核心金融云</td><td>42.8</td><td>58.4%</td><td>+21.5%</td></tr>\n  <tr><td>46.1</td><td>60.2%</td><td>+23.0%</td></tr>\n</table>`
+      },
+      {
+        id: 's3',
+        sampleName: 'omnidoc__yanbaor2_6a016aa8...pdf_8',
+        dataset: 'OmniDoc-Fin-ZH',
+        dsKey: 'omnidoc_fin',
+        sliceLabel: '中文保险行业新业务价值(NBV)少线表',
+        baseScore: 72.1,
+        candScore: 91.6,
+        metricName: 'TEDS',
+        causeHint: '中文保险研报常见无线/少线多指标对比表，英文为主的 VLM 易将“偿付能力充足率”拆行并遗漏百分比单位，导致下游字段抽取失败。',
+        promoted: false,
+        mockHtml: `
+          <div style="font-size:11px;color:#64748b;margin-bottom:6px;">[模拟原页渲染 · 寿险公司 NBV 与偿付能力指标表]</div>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;">
+            <tr style="border-top:2px solid #1e293b;border-bottom:1px solid #94a3b8;"><th style="padding:4px;text-align:left;">核心指标</th><th style="padding:4px;">2025H1</th><th style="padding:4px;">2026H1</th><th style="padding:4px;">同比(YoY)</th></tr>
+            <tr><td style="padding:4px;">新业务价值 (NBV, 亿元)</td><td style="padding:4px;text-align:center;">218.4</td><td style="padding:4px;text-align:center;">249.6</td><td style="padding:4px;text-align:center;">+14.3%</td></tr>
+            <tr style="border-bottom:2px solid #1e293b;"><td style="padding:4px;">核心偿付能力充足率</td><td style="padding:4px;text-align:center;">164.2%</td><td style="padding:4px;text-align:center;">171.8%</td><td style="padding:4px;text-align:center;">+7.6pp</td></tr>
+          </table>`,
+        gold: `| 核心指标 | 2025H1 | 2026H1 | 同比(YoY) |\n|---|---|---|---|\n| 新业务价值 (NBV, 亿元) | 218.4 | 249.6 | +14.3% |\n| 核心偿付能力充足率 | 164.2% | 171.8% | +7.6pp |`,
+        baseline: `| 核心指标 | 2025H1 | 2026H1 | 同比 |\n|---|---|---|---|\n| 新业务价值 NBV | 218.4 | 249.6 | <span class="hl-err">14.3</span> |\n| 核心偿付能力 | <span class="hl-err">充足率 164.2%</span> | 171.8% | <span class="hl-err">+7.6</span> |`,
+        candidate: `| 核心指标 | 2025H1 | 2026H1 | 同比(YoY) |\n|---|---|---|---|\n| <span class="hl-ok">新业务价值 (NBV, 亿元)</span> | 218.4 | 249.6 | <span class="hl-ok">+14.3%</span> |\n| <span class="hl-ok">核心偿付能力充足率</span> | 164.2% | 171.8% | <span class="hl-ok">+7.6pp</span> |`
+      },
+      {
+        id: 's4',
+        sampleName: 'old_scans__1968_archive_pg04.pdf',
+        dataset: 'olmOCR-Bench',
+        dsKey: 'olmocr',
+        sliceLabel: '老旧低清扫描 · 复读截断回归预警',
+        baseScore: 76.0,
+        candScore: 68.5,
+        metricName: 'Assert Pass',
+        causeHint: '【回归预警】候选模型在墨迹粘连的老旧扫描件末尾触发复读死循环直至截断。建议调优 repetition_penalty 并一键收录进私有回归集拦截。',
+        promoted: false,
+        mockHtml: `
+          <div style="font-size:11px;color:#92400e;margin-bottom:6px;">[模拟原页渲染 · 倾斜泛黄老旧扫描档案 · 低对比度]</div>
+          <div style="font-family:monospace;font-size:11.5px;letter-spacing:0.3px;opacity:0.85;transform:rotate(-0.6deg);">
+            ARCHIVE NO. 408-B · SECTION IV<br/>
+            Total reserve allocation recorded at Ledger 12 reached $142.8M<br/>
+            during the autumn audit window (Oct 14 – Nov 03).<br/>
+            Remarks: Annex #3 reconciled after statutory adjustment.
+          </div>`,
+        gold: `ARCHIVE NO. 408-B · SECTION IV\nTotal reserve allocation recorded at Ledger 12 reached $142.8M during the autumn audit window (Oct 14 – Nov 03).\nRemarks: Annex #3 reconciled after statutory adjustment.`,
+        baseline: `ARCHIVE NO. 408-B · SECTION IV\nTotal reserve allocation recorded at Ledger 12 reached $142.8M during the autumn audit window (Oct 14 - Nov 03).\nRemarks: Annex #3 reconciled after statutory adjustment.`,
+        candidate: `ARCHIVE NO. 408-B · SECTION IV\nTotal reserve allocation recorded at Ledger 12 reached $142.8M during the autumn audit window (Oct 14 – Nov 03).\nRemarks: Annex #3 reconciled after statutory adjustment.\n<span class="hl-err">Remarks: Annex #3 reconciled after statutory adjustment.</span>\n<span class="hl-err">Remarks: Annex #3 reconciled... [MAX_TOKENS TRUNCATED]</span>`
+      }
+    ];
+
+    // ==================== SCORING & GATE LOGIC ====================
+    function calcOverall(model, customWeights = weights, dsFilter = currentDatasetFilter) {
+      const totalW = Object.values(customWeights).reduce((a, b) => a + b, 0) || 1;
+      let sum = 0;
+      for (const d of DIM_KEYS) {
+        sum += (model.scores[d.key] * (customWeights[d.key] / totalW));
+      }
+      const bonus = (model.dsBonus && model.dsBonus[dsFilter]) ? model.dsBonus[dsFilter] : 0;
+      return Math.min(99.9, Math.max(0, +(sum + bonus).toFixed(1)));
+    }
+
+    function evaluateGate(model) {
+      if (model.isBaseline) return { status: 'BASE', label: '线上基线 Baseline', cls: 'badge-base' };
+      const base = MODELS.find(m => m.isBaseline);
+      const baseScore = calcOverall(base, weights, 'all');
+      const curScore = calcOverall(model, weights, 'all');
+      const maxDrop = Math.max(...DIM_KEYS.map(d => base.scores[d.key] - model.scores[d.key]));
+      const zhTableDrop = base.native.zh_fin_teds - model.native.zh_fin_teds;
+
+      if (model.criticalErrRate >= 1.5 || model.bizRegPass < 98.0 || maxDrop > 2.0 || zhTableDrop > 2.0) {
+        return { status: 'FAIL', label: 'FAIL · 拦截', cls: 'badge-fail' };
+      }
+      if (curScore >= baseScore + 1.5 && model.criticalErrRate < 1.0 && model.costPer1k <= 8.0 && model.p95LatencyMs <= 2500) {
+        return { status: 'PASS', label: 'PASS · 准予放量', cls: 'badge-pass' };
+      }
+      return { status: 'WARN', label: 'WARN · 条件路由', cls: 'badge-warn' };
+    }
+
+    // ==================== RENDER L1 ====================
+    function renderL1() {
+      const sorted = [...MODELS].sort((a, b) => calcOverall(b) - calcOverall(a));
+      const best = sorted[0];
+      const base = MODELS.find(m => m.isBaseline);
+      const passCount = MODELS.filter(m => evaluateGate(m).status === 'PASS').length;
+
+      document.getElementById('l1KpiGrid').innerHTML = `
+        <div class="card">
+          <div class="kpi-label">当前最高综合分</div>
+          <div class="kpi-val">${calcOverall(best).toFixed(1)} <span style="font-size:13px;font-weight:600;color:var(--emerald)">+${(calcOverall(best) - calcOverall(base)).toFixed(1)} vs 基线</span></div>
+          <div class="kpi-sub">领先方案：${best.shortName}</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">在榜模型 / 服务数</div>
+          <div class="kpi-val">${MODELS.length} <span style="font-size:13px;font-weight:600;color:var(--primary)">${passCount} 个通过 Gate</span></div>
+          <div class="kpi-sub">覆盖传统 OCR、英文旗舰 VLM 与中英混合路由</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">三基准精简覆盖规模</div>
+          <div class="kpi-val">3+1 <span style="font-size:13px;font-weight:500;color:var(--text-muted)">套互补基准</span></div>
+          <div class="kpi-sub">ParseBench + olmOCR(1,403p) + Fin-ZH(180p) + 私有(${privateGoldCount}p)</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">精简子集 + 缓存降本</div>
+          <div class="kpi-val">-89% <span style="font-size:13px;font-weight:600;color:var(--emerald)">冗余评测开销</span></div>
+          <div class="kpi-sub">OmniDoc 仅取 180p 金融精选 · 调权重 $0 重算</div>
+        </div>
+      `;
+
+      const tbody = document.getElementById('leaderboardBody');
+      tbody.innerHTML = sorted.map((m, idx) => {
+        const overall = calcOverall(m);
+        const gate = evaluateGate(m);
+        const diffVal = overall - calcOverall(base);
+        const diffBase = m.isBaseline ? '' : `<span style="font-size:11px;margin-left:4px;" class="${diffVal >= 0 ? 'delta-pos' : 'delta-neg'}">(${diffVal >= 0 ? '+' : ''}${diffVal.toFixed(1)})</span>`;
+        return `
+          <tr class="${m.isNew ? 'highlight-row' : ''}">
+            <td><strong>#${idx + 1}</strong></td>
+            <td>
+              <div class="model-name-cell">
+                <span class="color-swatch" style="background:${m.color}"></span>
+                <div style="font-weight:700;color:var(--text)">${m.name} ${m.isNew ? '<span class="model-tag new">SIT 新接入</span>' : ''}</div>
+              </div>
+            </td>
+            <td><span class="model-tag">${m.tier}</span></td>
+            <td><span class="score-strong">${overall.toFixed(1)}</span>${diffBase}</td>
+            <td>${renderMiniBar(m.scores.tables)}</td>
+            <td>${renderMiniBar(m.scores.faith)}</td>
+            <td>${renderMiniBar(m.scores.layout)}</td>
+            <td>${renderMiniBar(m.scores.charts)}</td>
+            <td>${renderMiniBar(m.scores.severity)}</td>
+            <td>${m.p95LatencyMs} ms</td>
+            <td>$${m.costPer1k.toFixed(1)}</td>
+            <td style="color:${m.criticalErrRate >= 1.0 ? 'var(--rose)' : 'var(--text-secondary)'};font-weight:${m.criticalErrRate >= 1.0 ? 700 : 500}">${m.criticalErrRate.toFixed(1)}%</td>
+            <td><span class="badge ${gate.cls}">${gate.label}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      renderRadarChart();
+      renderParetoChart();
+    }
+
+    function renderMiniBar(val) {
+      const color = val >= 90 ? '#059669' : val >= 80 ? '#2563eb' : val >= 70 ? '#d97706' : '#e11d48';
+      return `
+        <div class="mini-bar-wrap">
+          <span style="width:34px;font-weight:600;">${val.toFixed(1)}</span>
+          <div class="mini-bar"><div class="mini-bar-fill" style="width:${val}%;background:${color}"></div></div>
+        </div>
+      `;
+    }
+
+    // ==================== RADAR SVG ====================
+    function renderRadarChart() {
+      const w = 380, h = 285, cx = 190, cy = 148, r = 95;
+      const levels = [40, 60, 80, 100];
+      const angleFor = i => (-Math.PI / 2) + (i * 2 * Math.PI / DIM_KEYS.length);
+      const pt = (val, i) => {
+        const ratio = Math.max(0, (val - 40) / 60);
+        const a = angleFor(i);
+        return [cx + Math.cos(a) * r * ratio, cy + Math.sin(a) * r * ratio];
+      };
+
+      let gridSvg = '';
+      levels.forEach(lv => {
+        const pts = DIM_KEYS.map((_, i) => pt(lv, i).join(',')).join(' ');
+        gridSvg += `<polygon points="${pts}" fill="none" stroke="#e2e8f0" stroke-width="1"/>`;
+        const [lx, ly] = pt(lv, 0);
+        gridSvg += `<text x="${lx + 4}" y="${ly + 3}" font-size="9.5" fill="#94a3b8">${lv}</text>`;
+      });
+
+      DIM_KEYS.forEach((d, i) => {
+        const [ax, ay] = pt(100, i);
+        gridSvg += `<line x1="${cx}" y1="${cy}" x2="${ax}" y2="${ay}" stroke="#e2e8f0" stroke-width="1"/>`;
+        const a = angleFor(i);
+        const tx = cx + Math.cos(a) * (r + 22);
+        const ty = cy + Math.sin(a) * (r + 18);
+        const anchor = Math.abs(Math.cos(a)) < 0.2 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end';
+        gridSvg += `<text x="${tx}" y="${ty + 3}" text-anchor="${anchor}" font-size="11" font-weight="600" fill="#334155">${d.label}</text>`;
+      });
+
+      let polys = '';
+      MODELS.filter(m => activeRadarModels.has(m.id)).forEach(m => {
+        const pts = DIM_KEYS.map((d, i) => pt(m.scores[d.key], i).join(',')).join(' ');
+        polys += `<polygon points="${pts}" fill="${m.color}" fill-opacity="0.13" stroke="${m.color}" stroke-width="2.2"/>`;
+        DIM_KEYS.forEach((d, i) => {
+          const [px, py] = pt(m.scores[d.key], i);
+          polys += `<circle cx="${px}" cy="${py}" r="3.2" fill="${m.color}"/>`;
+        });
+      });
+
+      document.getElementById('radarBox').innerHTML = `<svg width="100%" viewBox="0 0 ${w} ${h}" style="max-width:430px">${gridSvg}${polys}</svg>`;
+      document.getElementById('radarLegend').innerHTML = MODELS.map(m => `
+        <label class="legend-item">
+          <input type="checkbox" ${activeRadarModels.has(m.id) ? 'checked' : ''} onchange="toggleRadarModel('${m.id}')" />
+          <span class="color-swatch" style="background:${m.color}"></span>
+          <span>${m.shortName}</span>
+        </label>
+      `).join('');
+    }
+
+    function toggleRadarModel(id) {
+      if (activeRadarModels.has(id)) {
+        if (activeRadarModels.size > 1) activeRadarModels.delete(id);
+      } else {
+        activeRadarModels.add(id);
+      }
+      renderRadarChart();
+    }
+
+    // ==================== PARETO SCATTER SVG ====================
+    function renderParetoChart() {
+      const w = 520, h = 285, padL = 48, padR = 26, padT = 22, padB = 40;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const isCost = currentParetoAxis === 'cost';
+
+      const xVals = MODELS.map(m => isCost ? m.costPer1k : m.p95LatencyMs);
+      const maxX = Math.max(...xVals) * 1.15;
+      const minY = 68, maxY = 98;
+
+      const xPos = v => padL + (v / maxX) * plotW;
+      const yPos = v => padT + plotH - ((Math.max(minY, Math.min(maxY, v)) - minY) / (maxY - minY)) * plotH;
+
+      let svg = '';
+      [70, 75, 80, 85, 90, 95].forEach(y => {
+        const py = yPos(y);
+        svg += `<line x1="${padL}" y1="${py}" x2="${w - padR}" y2="${py}" stroke="#f1f5f9" stroke-width="1"/>`;
+        svg += `<text x="${padL - 8}" y="${py + 3}" text-anchor="end" font-size="10.5" fill="#94a3b8">${y}</text>`;
+      });
+      for (let i = 0; i <= 4; i++) {
+        const xv = (maxX / 4) * i;
+        const px = xPos(xv);
+        svg += `<line x1="${px}" y1="${padT}" x2="${px}" y2="${padT + plotH}" stroke="#f1f5f9" stroke-width="1"/>`;
+        const lbl = isCost ? `$${xv.toFixed(1)}` : `${Math.round(xv)}ms`;
+        svg += `<text x="${px}" y="${h - 18}" text-anchor="middle" font-size="10.5" fill="#94a3b8">${lbl}</text>`;
+      }
+      svg += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#cbd5e1"/>`;
+      svg += `<line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#cbd5e1"/>`;
+      svg += `<text x="${padL + plotW / 2}" y="${h - 2}" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b">${isCost ? '单页推理成本 ($ / 1,000 页) ← 越低越省' : 'P95 单页延迟 (ms) ← 越低越快'}</text>`;
+      svg += `<text x="14" y="${padT + plotH / 2}" transform="rotate(-90 14 ${padT + plotH / 2})" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b">统一总分 ↑</text>`;
+
+      const pts = MODELS.map(m => ({ m, x: isCost ? m.costPer1k : m.p95LatencyMs, y: calcOverall(m) })).sort((a, b) => a.x - b.x);
+      const frontier = [];
+      let bestY = -Infinity;
+      pts.forEach(p => { if (p.y > bestY) { frontier.push(p); bestY = p.y; } });
+      if (frontier.length > 1) {
+        const d = frontier.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xPos(p.x)} ${yPos(p.y)}`).join(' ');
+        svg += `<path d="${d}" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.65"/>`;
+      }
+
+      pts.forEach(({ m, x, y }) => {
+        const cx = xPos(x), cy = yPos(y);
+        svg += `
+          <g style="cursor:pointer" onmousemove="showTip(event, '${m.id}')" onmouseleave="hideTip()">
+            <circle cx="${cx}" cy="${cy}" r="${m.isNew ? 8.5 : 7}" fill="${m.color}" stroke="#fff" stroke-width="2"/>
+            <text x="${cx + 10}" y="${cy + 4}" font-size="11" font-weight="600" fill="#1e293b">${m.shortName}</text>
+          </g>`;
+      });
+
+      document.getElementById('paretoBox').innerHTML = `<svg width="100%" viewBox="0 0 ${w} ${h}">${svg}</svg>`;
+    }
+
+    function showTip(e, modelId) {
+      const m = MODELS.find(x => x.id === modelId);
+      const tip = document.getElementById('tooltip');
+      tip.innerHTML = `
+        <div style="font-weight:700;margin-bottom:4px;">${m.name}</div>
+        <div>统一总分：<strong>${calcOverall(m).toFixed(1)}</strong></div>
+        <div>ParseBench Severity: ${m.native.pb_severity} · Fin-ZH TEDS: ${m.native.zh_fin_teds}</div>
+        <div>P95: ${m.p95LatencyMs} ms · 成本: $${m.costPer1k.toFixed(1)}/1k页 · 致命错: ${m.criticalErrRate}%</div>
+      `;
+      tip.style.display = 'block';
+      tip.style.left = (e.clientX + 14) + 'px';
+      tip.style.top = (e.clientY - 10) + 'px';
+    }
+    function hideTip() { document.getElementById('tooltip').style.display = 'none'; }
+
+    // ==================== RENDER L2 ====================
+    function populateABSelectors(preferCandId) {
+      const baseSel = document.getElementById('baseSelect');
+      const candSel = document.getElementById('candSelect');
+      const prevBase = baseSel.value || 'vlm_en_pro';
+      const prevCand = preferCandId || candSel.value || 'hybrid_v1';
+
+      const opts = MODELS.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+      baseSel.innerHTML = opts;
+      candSel.innerHTML = opts;
+      baseSel.value = MODELS.some(m => m.id === prevBase) ? prevBase : MODELS[0].id;
+      candSel.value = MODELS.some(m => m.id === prevCand) ? prevCand : MODELS[MODELS.length - 1].id;
+      renderL2();
+    }
+
+    function renderL2() {
+      const base = MODELS.find(m => m.id === document.getElementById('baseSelect').value) || MODELS[0];
+      const cand = MODELS.find(m => m.id === document.getElementById('candSelect').value) || MODELS[1];
+      const dScore = +(calcOverall(cand) - calcOverall(base)).toFixed(1);
+      const dZhTeds = +(cand.native.zh_fin_teds - base.native.zh_fin_teds).toFixed(1);
+      const dLat = cand.p95LatencyMs - base.p95LatencyMs;
+      const dCost = +(cand.costPer1k - base.costPer1k).toFixed(1);
+      const gate = evaluateGate(cand);
+
+      document.getElementById('abGateSummary').innerHTML = `<span class="badge ${gate.cls}">候选方案门禁：${gate.label}</span>`;
+
+      document.getElementById('abDeltaCards').innerHTML = `
+        <div class="card">
+          <div class="kpi-label">三基准统一总分变化 (Δ)</div>
+          <div class="kpi-val ${dScore >= 0 ? 'delta-pos' : 'delta-neg'}">${dScore >= 0 ? '+' : ''}${dScore.toFixed(1)}</div>
+          <div class="kpi-sub">${calcOverall(base).toFixed(1)} → ${calcOverall(cand).toFixed(1)}</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">中文金融表 Δ TEDS (Fin-ZH)</div>
+          <div class="kpi-val ${dZhTeds >= 0 ? 'delta-pos' : 'delta-neg'}">${dZhTeds >= 0 ? '+' : ''}${dZhTeds.toFixed(1)}</div>
+          <div class="kpi-sub">${base.native.zh_fin_teds.toFixed(1)} → ${cand.native.zh_fin_teds.toFixed(1)}</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">P95 延迟变化</div>
+          <div class="kpi-val" style="color:${dLat > 1500 ? 'var(--amber)' : 'var(--text)'}">${dLat >= 0 ? '+' : ''}${dLat} ms</div>
+          <div class="kpi-sub">${base.p95LatencyMs} ms → ${cand.p95LatencyMs} ms</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">单页成本变化 (/1k页)</div>
+          <div class="kpi-val" style="color:${dCost > 8 ? 'var(--amber)' : 'var(--text)'}">${dCost >= 0 ? '+' : ''}$${dCost.toFixed(1)}</div>
+          <div class="kpi-sub">$${base.costPer1k.toFixed(1)} → $${cand.costPer1k.toFixed(1)}</div>
+        </div>
+      `;
+
+      document.getElementById('sliceBarsContainer').innerHTML = SLICE_META.map(s => {
+        const bv = base.slices[s.key];
+        const cv = cand.slices[s.key];
+        const delta = +(cv - bv).toFixed(1);
+        const cls = delta > 0.2 ? 'delta-pos' : delta < -0.2 ? 'delta-neg' : 'delta-neu';
+        return `
+          <div class="slice-row">
+            <div>
+              <div class="slice-meta">${s.label}</div>
+              <div class="slice-sub">${s.tag}</div>
+            </div>
+            <div class="dual-bars">
+              <div class="bar-track" title="Baseline: ${bv}"><div class="bar-fill-base" style="width:${bv}%"></div></div>
+              <div class="bar-track" title="Candidate: ${cv}"><div class="bar-fill-cand" style="width:${cv}%;background:${cand.color}"></div></div>
+            </div>
+            <div style="text-align:right;font-size:12.5px;">
+              <div><span style="color:var(--text-muted)">${bv.toFixed(1)}</span> → <strong>${cv.toFixed(1)}</strong></div>
+              <div class="${cls}">${delta >= 0 ? '+' : ''}${delta.toFixed(1)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const rows = [
+        { ds: 'ParseBench', metric: 'Severity-Tuned Score', bv: base.native.pb_severity.toFixed(1), cv: cand.native.pb_severity.toFixed(1), delta: cand.native.pb_severity - base.native.pb_severity, fmt: v => (v >= 0 ? '+' : '') + v.toFixed(1) },
+        { ds: 'ParseBench', metric: 'Charts Data Acc (%)', bv: base.native.pb_charts.toFixed(1), cv: cand.native.pb_charts.toFixed(1), delta: cand.native.pb_charts - base.native.pb_charts, fmt: v => (v >= 0 ? '+' : '') + v.toFixed(1) },
+        { ds: 'olmOCR-Bench', metric: 'Unit-Test Pass Rate (%)', bv: base.native.olmocr_pass.toFixed(1), cv: cand.native.olmocr_pass.toFixed(1), delta: cand.native.olmocr_pass - base.native.olmocr_pass, fmt: v => (v >= 0 ? '+' : '') + v.toFixed(1) },
+        { ds: 'OmniDoc-Fin-ZH', metric: '中文财务表 TEDS (%)', bv: base.native.zh_fin_teds.toFixed(1), cv: cand.native.zh_fin_teds.toFixed(1), delta: cand.native.zh_fin_teds - base.native.zh_fin_teds, fmt: v => (v >= 0 ? '+' : '') + v.toFixed(1) },
+        { ds: 'OmniDoc-Fin-ZH', metric: '中文文本 NED (越低越好)', bv: base.native.zh_fin_ned.toFixed(3), cv: cand.native.zh_fin_ned.toFixed(3), delta: -(cand.native.zh_fin_ned - base.native.zh_fin_ned), fmt: v => (v >= 0 ? '优化 ' : '退化 ') + Math.abs(v).toFixed(3) },
+        { ds: '私有回归集', metric: '核心字段 Token F1 (%)', bv: base.native.biz_f1.toFixed(1), cv: cand.native.biz_f1.toFixed(1), delta: cand.native.biz_f1 - base.native.biz_f1, fmt: v => (v >= 0 ? '+' : '') + v.toFixed(1) }
+      ];
+      document.getElementById('nativeMetricsBody').innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${r.ds}</strong></td>
+          <td>${r.metric}</td>
+          <td>${r.bv}</td>
+          <td><strong>${r.cv}</strong></td>
+          <td class="${r.delta >= 0 ? 'delta-pos' : 'delta-neg'}">${r.fmt(r.delta)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('abConclusionBox').innerHTML = `
+        <strong>跨基准互补洞察：</strong>
+        对比 <strong>${base.shortName}</strong> 与 <strong>${cand.shortName}</strong>，三基准总分变化 <strong>${dScore >= 0 ? '+' : ''}${dScore.toFixed(1)}</strong>，
+        其中 <strong>OmniDoc-Fin-ZH 中文财务表 TEDS 变化 ${dZhTeds >= 0 ? '+' : ''}${dZhTeds.toFixed(1)}</strong>，ParseBench 致命错误率 <strong>${cand.criticalErrRate}%</strong>。
+        ${gate.status === 'PASS' ? '质量、中文表格与成本/延迟全面达标，建议准予灰度放量。' :
+          gate.status === 'WARN' ? '单一语言或图表精度优异但成本/中文表现失衡，建议采用「语言+版面条件路由」。' :
+          '致命错误率或中文财务表 TEDS 触发拦截红线，请前往 L3 排查 Badcase。'}
+      `;
+    }
+
+    // ==================== RENDER L3 ====================
+    function renderL3() {
+      const filter = document.getElementById('badcaseFilter').value;
+      const list = filter === 'all' ? BADCASES : BADCASES.filter(b => b.dsKey === filter);
+      if (!list.some(b => b.id === selectedSampleId) && list.length) selectedSampleId = list[0].id;
+
+      document.getElementById('sampleList').innerHTML = list.map(b => {
+        const delta = +(b.candScore - b.baseScore).toFixed(1);
+        return `
+          <div class="sample-item ${b.id === selectedSampleId ? 'active' : ''}" onclick="selectSample('${b.id}')">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span class="model-tag">${b.dataset}</span>
+              <span class="${delta >= 0 ? 'delta-pos' : 'delta-neg'}" style="font-size:12px;">${b.metricName}: ${delta >= 0 ? '+' : ''}${delta}</span>
+            </div>
+            <div style="font-weight:700;font-size:12.5px;margin-top:6px;word-break:break-all;">${b.sampleName}</div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;display:flex;justify-content:space-between;">
+              <span>${b.sliceLabel}</span>
+              <span>${b.promoted ? '✓ 已入回归集' : ''}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const cur = BADCASES.find(b => b.id === selectedSampleId) || BADCASES[0];
+      const delta = +(cur.candScore - cur.baseScore).toFixed(1);
+      document.getElementById('inspectorDetail').innerHTML = `
+        <div class="card-header">
+          <div>
+            <div class="card-title">${cur.sampleName}</div>
+            <div class="card-desc">${cur.dataset} · ${cur.sliceLabel} · ${cur.metricName}: ${cur.baseScore} → ${cur.candScore} (<span class="${delta >= 0 ? 'delta-pos' : 'delta-neg'}">${delta >= 0 ? '+' : ''}${delta}</span>)</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select style="padding:5px 9px;font-size:12px;">
+              <option>归因：删除线/上标语义丢失 (ParseBench)</option>
+              <option>归因：图表数据漏抽 (ParseBench)</option>
+              <option>归因：中文跨行/少线财务表错列 (Fin-ZH)</option>
+              <option>归因：扫描页复读死循环 (olmOCR)</option>
+            </select>
+            <button class="btn ${cur.promoted ? 'btn-emerald' : 'btn-primary'} btn-sm" onclick="promoteBadcase('${cur.id}')">
+              ${cur.promoted ? '✓ 已收录至私有回归集' : '+ 一键收录至私有回归集'}
+            </button>
+          </div>
+        </div>
+
+        <div class="doc-preview">
+          <div class="mock-page ${cur.dsKey === 'olmocr' ? 'blurry' : ''}">${cur.mockHtml}</div>
+          <div style="margin-top:10px;font-size:12.5px;color:#334155;"><strong>诊断提示：</strong>${cur.causeHint}</div>
+        </div>
+
+        <div class="diff-grid">
+          <div class="diff-box">
+            <div class="diff-box-head"><span>金标标准答案 (Gold)</span><span class="badge badge-base">Ground Truth</span></div>
+            <div class="diff-code">${escapeHtml(cur.gold)}</div>
+          </div>
+          <div class="diff-box">
+            <div class="diff-box-head"><span>基线输出 (Baseline)</span><span>${cur.baseScore}</span></div>
+            <div class="diff-code">${cur.baseline}</div>
+          </div>
+          <div class="diff-box">
+            <div class="diff-box-head"><span>候选输出 (Candidate)</span><span class="${delta >= 0 ? 'delta-pos' : 'delta-neg'}">${cur.candScore}</span></div>
+            <div class="diff-code">${cur.candidate}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function selectSample(id) { selectedSampleId = id; renderL3(); }
+    function promoteBadcase(id) {
+      const b = BADCASES.find(x => x.id === id);
+      if (!b || b.promoted) { showToast('该样本已在私有回归集待复核队列中'); return; }
+      b.promoted = true;
+      privateGoldCount += 1;
+      document.getElementById('goldFlywheelPill').textContent = `私有回归集: ${privateGoldCount} 页`;
+      renderL3();
+      renderL1();
+      showToast(`已将 ${b.sampleName} 推送至 doc-parser-eval 回归库（${privateGoldCount} 页）`);
+    }
+
+    // ==================== RUN EVAL & SIT HOT ONBOARD ====================
+    function fillPreset(type) {
+      if (type === 'vlm_api') {
+        document.getElementById('sutAdapterType').value = 'openai_vision';
+        document.getElementById('sutName').value = 'VLM-Next-72B (SIT 新模型)';
+        document.getElementById('sutEndpoint').value = 'https://vlm-gateway.example.com/v1/chat/completions';
+        document.getElementById('sutDataset').value = 'smoke_200';
+        document.getElementById('sutPrompt').value = 'fin_doc_md_v2.4';
+        document.getElementById('sutConcurrency').value = 8;
+        document.getElementById('sutCommit').value = 'vlm-next-72b-fp8@202612';
+      } else {
+        document.getElementById('sutAdapterType').value = 'custom_predict';
+        document.getElementById('sutName').value = 'FinHybrid-v2 (SIT 金融路由分支)';
+        document.getElementById('sutEndpoint').value = 'https://sit-doc-feat-v2.example.com/predict';
+        document.getElementById('sutDataset').value = 'smoke_200';
+        document.getElementById('sutPrompt').value = 'service_internal';
+        document.getElementById('sutConcurrency').value = 12;
+        document.getElementById('sutCommit').value = 'git:feat/fin-chart-vlm@9f4c2a1';
+      }
+      updateContractPreview();
+      showToast('已填入 SIT 热接入配置，可点击「发起异步评测」观看演示');
+    }
+
+    function updateContractPreview() {
+      const type = document.getElementById('sutAdapterType').value;
+      const name = document.getElementById('sutName').value.trim() || 'Custom-SUT';
+      const ep = document.getElementById('sutEndpoint').value.trim();
+      const ds = document.getElementById('sutDataset').value;
+      const prompt = document.getElementById('sutPrompt').value;
+      const conc = Number(document.getElementById('sutConcurrency').value) || 8;
+      const commit = document.getElementById('sutCommit').value.trim();
+
+      const payload = type === 'openai_vision' ? {
+        action: "register_and_run_eval",
+        eval_repo: "doc-parser-eval@main",
+        hot_reload_required: false,
+        sut: {
+          adapter_type: "openai_vision",
+          display_name: name,
+          endpoint: ep,
+          prompt_template_id: prompt,
+          model_tag: commit,
+          max_concurrency: conc
+        },
+        run_config: { dataset_profile: ds, benchmarks: ["parsebench", "olmocr", "omnidoc_fin_zh"], weight_schema: "weights_v2.0" }
+      } : {
+        action: "register_and_run_eval",
+        eval_repo: "doc-parser-eval@main",
+        hot_reload_required: false,
+        sut: {
+          adapter_type: "http_predict_contract",
+          display_name: name,
+          endpoint: ep,
+          contract: "POST /predict -> {content, format, latency_ms, usage, service_meta}",
+          service_git_commit: commit,
+          max_concurrency: conc
+        },
+        run_config: { dataset_profile: ds, benchmarks: ["parsebench", "olmocr", "omnidoc_fin_zh"], weight_schema: "weights_v2.0" }
+      };
+
+      document.getElementById('contractPreview').textContent = JSON.stringify(payload, null, 2);
+    }
+
+    let isRunningEval = false;
+    function startSimulatedEval() {
+      if (isRunningEval) return;
+      isRunningEval = true;
+      const btn = document.getElementById('runEvalBtn');
+      btn.disabled = true;
+      btn.textContent = '评测执行中...';
+      document.getElementById('runResultBanner').style.display = 'none';
+
+      const name = document.getElementById('sutName').value.trim() || 'SIT-New-Model';
+      const adapter = document.getElementById('sutAdapterType').value;
+      const ds = document.getElementById('sutDataset').value;
+      const useCache = document.getElementById('useCacheCheck').checked;
+      const dsPages = ds === 'smoke_200' ? 200 : ds === 'omnidoc_fin_180' ? 180 : ds === 'biz_gold' ? privateGoldCount : 2400;
+
+      const steps = document.querySelectorAll('#pipelineSteps .p-step');
+      steps.forEach(s => s.classList.remove('running', 'done'));
+      const badge = document.getElementById('pipelineStatusBadge');
+      badge.className = 'badge badge-warn';
+      badge.textContent = '运行中 Running';
+
+      const logEl = document.getElementById('pipelineLog');
+      logEl.innerHTML = '';
+      const appendLog = (msg, cls = '') => {
+        const ts = new Date().toTimeString().slice(0, 8);
+        logEl.innerHTML += `<div class="${cls}">[${ts}] ${msg}</div>`;
+        logEl.scrollTop = logEl.scrollHeight;
+      };
+
+      const timeline = [
+        { delay: 150, step: 0, msg: `热注册 SUT "${name}" (${adapter}) · 绑定 doc-parser-eval@main · 平台 0 重启`, cls: 'info' },
+        { delay: 700, step: 0, done: true, msg: `Endpoint 健康探活通过 (HTTP 200 · 38ms)`, cls: 'ok' },
+        { delay: 900, step: 1, msg: `查询推理缓存 Key=(${ds}, ${name}, prompt_hash)...`, cls: 'info' },
+        { delay: 1450, step: 1, done: true, msg: useCache ? `缓存命中 ${Math.round(dsPages * 0.2)} 页，待推理 ${Math.round(dsPages * 0.8)} 页` : `跳过缓存，全量待推理 ${dsPages} 页`, cls: 'ok' },
+        { delay: 1650, step: 2, msg: `异步队列派发分片 (并发=${document.getElementById('sutConcurrency').value})，同步采集 P95 延迟与 Token 成本...`, cls: 'info' },
+        { delay: 2450, step: 2, done: true, msg: `推理落盘完成：0 超时，P95 延迟 ${adapter === 'custom_predict' ? '1,520ms' : '1,840ms'}`, cls: 'ok' },
+        { delay: 2650, step: 3, msg: `执行三基准解耦专评：ParseBench (Severity/Charts) + olmOCR (Unit-Tests) + OmniDoc-Fin-ZH (TEDS/NED)...`, cls: 'info' },
+        { delay: 3300, step: 3, done: true, msg: `按 weights_v2.0 合成统一总分完成，生成 8 组金融/通用切片`, cls: 'ok' },
+        { delay: 3500, step: 4, msg: `执行 Quality Gate 红线校验（Critical 错误率 < 1%、Fin-ZH TEDS 不退化、回归集 ≥ 99%）...`, cls: 'info' },
+        { delay: 4050, step: 4, done: true, finish: true }
+      ];
+
+      timeline.forEach(item => {
+        setTimeout(() => {
+          const el = steps[item.step];
+          if (!item.done) {
+            el.classList.add('running');
+            appendLog(item.msg, item.cls);
+          } else {
+            el.classList.remove('running');
+            el.classList.add('done');
+            if (item.msg) appendLog(item.msg, item.cls);
+          }
+          if (item.finish) {
+            const isCustomService = adapter === 'custom_predict';
+            const newId = 'sit_' + Date.now();
+            const newModel = {
+              id: newId,
+              name: name,
+              shortName: name.split(' ')[0],
+              tier: isCustomService ? 'Level 2 · SIT /predict' : 'Level 1 · SIT API',
+              isBaseline: false,
+              isNew: true,
+              color: isCustomService ? '#8b5cf6' : '#f59e0b',
+              scores: isCustomService
+                ? { tables: 94.2, faith: 94.0, layout: 92.4, charts: 92.8, severity: 94.8 }
+                : { tables: 92.6, faith: 93.4, layout: 91.5, charts: 92.2, severity: 92.6 },
+              dsBonus: isCustomService
+                ? { all: 0, parsebench: 0.7, olmocr: 0.3, omnidoc_fin: 1.4, biz: 0.9 }
+                : { all: 0, parsebench: 1.1, olmocr: 0.8, omnidoc_fin: 0.4, biz: 0.4 },
+              p95LatencyMs: isCustomService ? 1520 : 1840,
+              costPer1k: isCustomService ? 4.8 : 6.1,
+              criticalErrRate: isCustomService ? 0.3 : 0.5,
+              bizRegPass: 99.8,
+              native: isCustomService
+                ? { pb_severity: 94.1, pb_charts: 93.2, pb_tables: 94.0, olmocr_pass: 91.4, zh_fin_teds: 94.9, zh_fin_ned: 0.049, biz_f1: 95.6 }
+                : { pb_severity: 93.2, pb_charts: 92.8, pb_tables: 92.9, olmocr_pass: 91.6, zh_fin_teds: 91.8, zh_fin_ned: 0.064, biz_f1: 93.8 },
+              slices: isCustomService
+                ? { pb_tables: 94.0, pb_charts: 93.2, pb_semantic: 94.4, pb_grounding: 92.6, olm_multi_col: 91.8, olm_math_scans: 91.2, zh_fin_tables: 94.9, zh_insurance: 94.1 }
+                : { pb_tables: 92.9, pb_charts: 92.8, pb_semantic: 93.4, pb_grounding: 91.2, olm_multi_col: 91.5, olm_math_scans: 91.8, zh_fin_tables: 91.8, zh_insurance: 91.0 }
+            };
+            MODELS.push(newModel);
+            activeRadarModels.add(newId);
+
+            const score = calcOverall(newModel);
+            const gate = evaluateGate(newModel);
+            appendLog(`Quality Gate 结果: ${gate.label}（统一总分 ${score.toFixed(1)} · Fin-ZH TEDS ${newModel.native.zh_fin_teds}）· 已入榜`, 'ok');
+
+            badge.className = 'badge badge-pass';
+            badge.textContent = '已完成 Done';
+            document.getElementById('runResultTitle').textContent = `评测完成：${name} 综合总分 ${score.toFixed(1)}（${gate.label}）`;
+            document.getElementById('runResultDesc').textContent = `已自动并入 L1 榜单、帕累托前沿图与 L2 A/B 对比，全程 0 重启评估平台。`;
+            document.getElementById('runResultBanner').style.display = 'block';
+
+            renderAll();
+            populateABSelectors(newId);
+            isRunningEval = false;
+            btn.disabled = false;
+            btn.textContent = '▶ 再次发起异步评测';
+            showToast(`SIT 新模型「${name}」已入榜！`);
+          }
+        }, item.delay);
+      });
+    }
+
+    // ==================== WEIGHT SIMULATOR ====================
+    function renderWeightSliders() {
+      const total = Object.values(weights).reduce((a, b) => a + b, 0) || 1;
+      document.getElementById('weightSliders').innerHTML = DIM_KEYS.map(d => {
+        const pct = Math.round((weights[d.key] / total) * 100);
+        return `
+          <div class="slider-row">
+            <label style="font-size:13px;font-weight:600;">${d.label}</label>
+            <input type="range" min="0" max="60" value="${weights[d.key]}" oninput="onWeightChange('${d.key}', this.value)" />
+            <span style="text-align:right;font-weight:700;color:var(--primary);font-variant-numeric:tabular-nums;">${pct}%</span>
+          </div>
+        `;
+      }).join('');
+
+      const defaultW = { tables: 30, faith: 25, layout: 20, charts: 15, severity: 10 };
+      const sorted = [...MODELS].sort((a, b) => calcOverall(b) - calcOverall(a));
+      document.getElementById('weightPreviewBody').innerHTML = sorted.map((m, idx) => {
+        const cur = calcOverall(m, weights, 'all');
+        const def = calcOverall(m, defaultW, 'all');
+        const diff = +(cur - def).toFixed(1);
+        const gate = evaluateGate(m);
+        return `
+          <tr>
+            <td><strong>#${idx + 1}</strong></td>
+            <td><span class="color-swatch" style="display:inline-block;background:${m.color};margin-right:6px;"></span><strong>${m.shortName}</strong></td>
+            <td><strong>${cur.toFixed(1)}</strong></td>
+            <td class="${diff > 0 ? 'delta-pos' : diff < 0 ? 'delta-neg' : 'delta-neu'}">${diff >= 0 ? '+' : ''}${diff.toFixed(1)}</td>
+            <td><span class="badge ${gate.cls}">${gate.label}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function onWeightChange(key, val) {
+      weights[key] = Number(val);
+      document.getElementById('weightVersionPill').textContent = '权重方案: custom (实时重算)';
+      renderWeightSliders();
+      renderL1();
+      renderL2();
+    }
+
+    function applyWeightPreset(preset) {
+      if (preset === 'balanced') weights = { tables: 30, faith: 25, layout: 20, charts: 15, severity: 10 };
+      if (preset === 'finance') weights = { tables: 45, faith: 25, layout: 10, charts: 5, severity: 15 };
+      if (preset === 'research') weights = { tables: 20, faith: 20, layout: 15, charts: 35, severity: 10 };
+      document.getElementById('weightVersionPill').textContent = preset === 'balanced' ? '权重方案: weights_v2.0' : `权重方案: preset_${preset}`;
+      renderWeightSliders();
+      renderL1();
+      renderL2();
+      showToast('已毫秒级重算三基准总分（0 次 API 调用）');
+    }
+
+    function resetWeights() { applyWeightPreset('balanced'); }
+
+    // ==================== NAVIGATION & UTILITIES ====================
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabId));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function renderAll() {
+      renderL1();
+      renderL2();
+      renderL3();
+      renderWeightSliders();
+    }
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('#datasetFilterGroup .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#datasetFilterGroup .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentDatasetFilter = btn.dataset.ds;
+        renderL1();
+      });
+    });
+    document.querySelectorAll('#paretoAxisGroup .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#paretoAxisGroup .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentParetoAxis = btn.dataset.axis;
+        renderParetoChart();
+      });
+    });
+    document.getElementById('baseSelect').addEventListener('change', renderL2);
+    document.getElementById('candSelect').addEventListener('change', renderL2);
+    document.getElementById('badcaseFilter').addEventListener('change', renderL3);
+
+    populateABSelectors('hybrid_v1');
+    updateContractPreview();
+    renderAll();
+  </script>
+</body>
+</html>
